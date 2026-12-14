@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>積分換領工具 · 會員換領專區（示範）</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+        --brand: #667eea;
+        --brand-d: #4c5fd5;
+        --blue: #5b6ee0;
+        --purple: #764ba2;
+        --ok: #22c55e;
+        --ok-d: #16a34a;
+        --danger: #e74c3c;
+        --danger-d: #c0392b;
+        --ink: #2d3142;
+        --muted: #6b7280;
+        --line: #e5e7eb;
+        --soft: #f7f8fb;
+        --sky: #eaf2fd;
+    }
+    html { height: 100%; }
+    body {
+        font-family: "Microsoft JhengHei", "PingFang HK", "Noto Sans TC", Arial, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background-attachment: fixed;
+        min-height: 100%;
+        color: var(--ink);
+        padding: 18px;
+        -webkit-font-smoothing: antialiased;
+    }
+    .shell { max-width: 1000px; margin: 0 auto; }
+
+    /* ============ 共用 ============ */
+    .card {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 12px 34px rgba(23, 19, 61, .22);
+        padding: 24px;
+    }
+    .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        padding: 12px 18px; border: none; border-radius: 8px;
+        background: var(--blue); color: #fff;
+        font-size: 15px; font-weight: 700; font-family: inherit;
+        cursor: pointer; transition: background .18s, box-shadow .18s, transform .1s;
+    }
+    .btn:hover { background: var(--brand-d); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .btn.block { width: 100%; }
+    .btn.sm { padding: 8px 14px; font-size: 14px; }
+    .btn.red { background: var(--danger); }
+    .btn.red:hover { background: var(--danger-d); }
+    .btn.green { background: var(--ok); }
+    .btn.green:hover { background: var(--ok-d); }
+    .btn.grey { background: #6c757d; }
+    .btn.grey:hover { background: #5a6268; }
+    .pill {
+        display: inline-block; padding: 3px 9px; border-radius: 999px;
+        font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    }
+    .pill.demo { background: rgba(255, 255, 255, .22); color: #fff; border: 1px solid rgba(255, 255, 255, .5); }
+    .hint { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+    /* ============ 頂部 ============ */
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: #fff; }
+    .topbar .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; }
+    .topbar .brand .logo { font-size: 20px; }
+    .lang-toggle {
+        padding: 7px 14px; border-radius: 8px; cursor: pointer;
+        border: 2px solid rgba(255, 255, 255, .75); background: rgba(255, 255, 255, .16);
+        color: #fff; font-family: inherit; font-size: 13px; font-weight: 700;
+    }
+    .lang-toggle:hover { background: rgba(255, 255, 255, .3); }
+
+    /* ============ 登入頁 ============ */
+    .login-wrap { max-width: 470px; margin: 0 auto; }
+    .login-card { padding: 30px 32px 26px; }
+    .login-card h1 { font-size: clamp(24px, 3.6vmin, 31px); font-weight: 800; text-align: center; color: #1f2328; margin-bottom: 26px; letter-spacing: .01em; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; margin-bottom: 9px; font-size: 17px; font-weight: 600; color: #222; line-height: 1.5; }
+    .field label .hint-red { color: #d93025; font-weight: 600; }
+    .field input[type="text"], .field input[type="password"] {
+        width: 100%; padding: 12px 14px; font-size: 16px; font-family: inherit; color: #1f2328;
+        border: 1px solid #d5d9e0; border-radius: 6px; background: #fff;
+    }
+    .field input::placeholder { color: #9aa0a6; }
+    .field input:focus { outline: none; border-color: #9fb0f2; background: #fff; box-shadow: 0 0 0 3px rgba(102, 126, 234, .12); }
+    .switch-row { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #4b5563; font-weight: 700; cursor: pointer; user-select: none; }
+    .field label.switch-row { display: flex; font-size: 14.5px; font-weight: 600; color: #3f4650; margin-bottom: 6px; }
+    .switch-row input { width: 17px; height: 17px; accent-color: var(--brand); }
+    .err-box {
+        background: #fdecec; border: 1px solid #f7c9c9; color: #a12a2a;
+        border-radius: 8px; padding: 11px 14px; font-size: 14px; margin-bottom: 14px;
+    }
+    .demo-box { margin-top: 20px; border-top: 1px dashed var(--line); padding-top: 14px; }
+    .demo-box h4 { font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 9px; letter-spacing: .03em; }
+    .demo-accounts { display: grid; gap: 7px; }
+    .demo-account {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+        background: var(--soft); cursor: pointer; font-size: 13px; text-align: left;
+        font-family: inherit; color: var(--ink);
+    }
+    .demo-account:hover { border-color: var(--brand); background: #f0f4ff; }
+    .demo-account b { font-size: 14px; }
+    .demo-account .pts { color: var(--brand-d); font-weight: 700; }
+    .demo-account .tag { font-size: 10px; color: #fff; background: var(--muted); padding: 2px 6px; border-radius: 999px; margin-left: 5px; vertical-align: 2px; }
+    .demo-account .tag.vip { background: #f59e0b; }
+    .foot-note { text-align: center; font-size: 12px; color: rgba(255, 255, 255, .84); margin-top: 14px; line-height: 1.8; }
+    .foot-note button { background: none; border: none; color: #fff; text-decoration: underline; cursor: pointer; font-family: inherit; font-size: 12px; }
+
+    /* ============ 換領頁（固定視窗高度、內部滾動） ============ */
+    body.fixed-layout {
+        height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
+        padding: clamp(8px, 1.6vmin, 16px);
+    }
+    html.fixed-layout { height: 100%; overflow: hidden; }
+    body.fixed-layout .shell { height: 100%; display: flex; flex-direction: column; }
+    body.fixed-layout .topbar { flex-shrink: 0; }
+    body.fixed-layout #app { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+    body.fixed-layout .card.redeem-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: clamp(10px, 2vmin, 22px) clamp(12px, 2.4vmin, 24px); }
+    body.fixed-layout .card.redeem-card > *:not(.scroll-area) { flex-shrink: 0; }
+
+    .redeem-title {
+        text-align: center; font-size: clamp(17px, 3vmin, 23px);
+        margin-bottom: clamp(6px, 1.2vmin, 12px); font-weight: 700;
+    }
+    .member-bar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
+        background: #f8f9fc; border-left: 4px solid var(--brand);
+        border-radius: 8px; padding: clamp(6px, 1.2vmin, 10px) 12px;
+        margin-bottom: clamp(6px, 1.2vmin, 12px);
+        font-size: clamp(12px, 1.9vmin, 14px);
+    }
+    .member-bar .who { font-weight: 700; }
+    .member-bar .sep { color: #cbd0dd; }
+    .member-bar .meta { color: #666; }
+    .member-bar .meta b { color: var(--brand-d); font-size: 1.25em; font-variant-numeric: tabular-nums; }
+    .member-bar .btn { margin-left: auto; }
+
+    .section-title { font-size: clamp(14px, 2.3vmin, 17px); margin-bottom: clamp(4px, 1vmin, 8px); font-weight: 700; }
+    .cd-hint {
+        color: #d93025; font-weight: 700; font-size: clamp(12px, 1.9vmin, 15px);
+        margin-bottom: clamp(6px, 1.2vmin, 10px); line-height: 1.5;
+    }
+    .cd-hint b { font-variant-numeric: tabular-nums; }
+
+    .sum-line {
+        display: flex; flex-wrap: wrap; gap: 0 22px;
+        background: var(--sky); border-left: 4px solid #6b7ff2; border-radius: 8px;
+        padding: clamp(8px, 1.5vmin, 12px) 16px;
+        font-size: clamp(13px, 2.1vmin, 18px); font-weight: 700; color: #3b5bdb;
+        margin-bottom: clamp(6px, 1.2vmin, 10px);
+        font-variant-numeric: tabular-nums;
+    }
+    .sum-line .neg { color: #c0392b; }
+    .confirm-btn {
+        width: 100%; background: var(--ok); border-radius: 8px;
+        padding: clamp(9px, 1.7vmin, 13px); font-size: clamp(14px, 2.1vmin, 17px);
+        margin-bottom: clamp(6px, 1.2vmin, 10px);
+    }
+    .confirm-btn:hover { background: var(--ok-d); }
+    .confirm-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .shortage { color: #c0392b; font-size: clamp(11px, 1.7vmin, 13px); font-weight: 700; margin: -2px 0 8px 2px; }
+    .limit-line {
+        background: var(--sky); border-radius: 8px; padding: clamp(5px, 1vmin, 8px) 12px;
+        font-size: clamp(11px, 1.7vmin, 13px); color: #444; margin-bottom: clamp(6px, 1.2vmin, 10px);
+    }
+    .tabs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: clamp(6px, 1.2vmin, 10px); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab {
+        padding: clamp(4px, .9vmin, 7px) 13px; border-radius: 999px;
+        border: 1px solid #dfe3ee; background: var(--soft); color: #555;
+        font-size: clamp(11px, 1.7vmin, 13px); font-weight: 700; font-family: inherit; cursor: pointer;
+        transition: background .15s, color .15s, border-color .15s;
+    }
+    .tab:hover { border-color: var(--blue); color: var(--blue); }
+    .tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .tab .cnt { font-weight: 400; opacity: .8; margin-left: 3px; }
+
+    .scroll-area {
+        flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+        padding-right: 4px; border-radius: 8px;
+    }
+    .scroll-area::-webkit-scrollbar { width: 8px; }
+    .scroll-area::-webkit-scrollbar-thumb { background: #ccd3e6; border-radius: 999px; }
+    .scroll-area::-webkit-scrollbar-track { background: #f2f4fa; border-radius: 999px; }
+
+    .zone-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin: 2px 0 8px; }
+    .zone-head h3 { font-size: clamp(12px, 1.9vmin, 14px); color: #444; }
+    .zone-head .zh { font-size: clamp(11px, 1.6vmin, 12px); color: #8a90a0; }
+    .zh { font-size: clamp(11px, 1.6vmin, 12px); color: #8a90a0; }
+
+    .p-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        justify-content: center;
+        max-width: none; margin: 0 auto;
+        gap: 0; background: #fff; border: 1px solid #e9ecf4;
+        border-radius: 8px; overflow: hidden;
+    }
+    .p-card {
+        background: #fff; padding: clamp(10px, 1.6vmin, 14px);
+        display: flex; flex-direction: column; align-items: center; text-align: center;
+        box-shadow: inset -1px -1px 0 #e9ecf4;
+    }
+    .p-card.is-reserved { background: #eafaf1; }
+    .p-card.is-disabled { background: #fafbfc; }
+    .p-name { font-size: clamp(13px, 1.9vmin, 15px); font-weight: 700; line-height: 1.35; margin-bottom: 5px; }
+    .p-pts { font-size: clamp(13px, 1.9vmin, 15px); font-weight: 800; color: var(--brand-d); margin-bottom: 2px; }
+    .p-stock, .p-limit { font-size: clamp(11px, 1.65vmin, 13px); color: #666; line-height: 1.65; }
+    .p-card.is-disabled .p-name, .p-card.is-disabled .p-pts, .p-card.is-disabled .p-stock, .p-card.is-disabled .p-limit { color: #9aa1ad; }
+    .p-action { width: 100%; margin-top: 9px; }
+    .p-qty-label { display: block; text-align: left; font-size: clamp(11px, 1.65vmin, 13px); color: #555; margin-bottom: 6px; }
+    .stepper { display: flex; gap: 5px; align-items: stretch; }
+    .stepper .step {
+        flex: 0 0 36px; width: 36px; border: 1px solid #d7ddf5; background: #eef1ff;
+        color: #4c5fd5; font-size: 19px; font-weight: 700; line-height: 1;
+        border-radius: 8px; cursor: pointer; font-family: inherit;
+    }
+    .stepper .step:hover { background: #e2e7ff; }
+    .stepper .step:disabled { opacity: .4; cursor: not-allowed; }
+    .stepper input {
+        flex: 1 1 auto; min-width: 0; text-align: center; padding: 7px 2px;
+        font-size: 15px; font-family: inherit; color: var(--ink);
+        border: 1px solid #d7ddf5; border-radius: 8px; background: #fff;
+        -moz-appearance: textfield; appearance: textfield;
+    }
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .stepper input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(91, 110, 224, .15); }
+    .ok-btn { width: 100%; margin-top: 8px; padding: 9px; font-size: 15px; border-radius: 8px; }
+    .p-na { font-size: clamp(11px, 1.6vmin, 12px); color: #98a0ae; font-weight: 700; margin-top: 10px; }
+    .reserved-tag {
+        width: 100%; margin-top: 6px; padding: 9px; border-radius: 6px;
+        background: #d6f5e3; color: #0b7a4b; font-weight: 700; font-size: 14px;
+    }
+    /* ============ 換領結果 ============ */
+    .receipt-head { text-align: center; margin-bottom: 4px; }
+    .receipt-head .print-title { font-size: 12px; color: #9ca3af; margin-bottom: 8px; }
+    .receipt-head h1 { font-size: clamp(18px, 2.6vmin, 21px); font-weight: 700; color: #111827; }
+    .receipt-head .meta { font-size: 13px; color: #6b7280; margin-top: 9px; line-height: 1.85; }
+    .receipt-head .meta b { color: #374151; font-weight: 600; }
+    .batch-note { text-align: center; font-size: 12.5px; color: #6b7280; margin: 4px 0 14px; line-height: 1.8; }
+    .batch-note b { color: #4b5563; font-weight: 600; }
+    .receipt-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+    .receipt-bar .btn { padding: 9px 18px; font-size: 14px; border-radius: 6px; min-width: 92px; }
+    .btn.orange { background: #f0a02c; }
+    .btn.orange:hover { background: #dc8b1a; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid #e5e7eb; padding: 9px 12px; text-align: left; }
+    th { background: #f3f4f6; font-size: 13px; color: #374151; font-weight: 700; }
+    td { color: #4b5563; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td:nth-child(2) { white-space: nowrap; }
+    .sum-line-sm { font-size: 12.5px; color: #6b7280; margin-top: 10px; line-height: 1.8; }
+    .sum-line-sm b { color: #374151; }
+    .sign-box { margin-top: 20px; }
+    .sign-box h3 { font-size: 15px; font-weight: 700; color: #1f2937; margin-bottom: 10px; }
+    .sign-pad-wrap { border: 1.5px solid #a9c7f5; border-radius: 6px; background: #fff; touch-action: none; }
+    .sign-pad-wrap canvas { display: block; width: 100%; height: 175px; border-radius: 4px; }
+    .sign-actions { display: flex; gap: 10px; margin-top: 12px; }
+    .sign-actions .btn { padding: 8px 18px; font-size: 14px; border-radius: 6px; }
+    .sign-done { color: var(--ok-d); font-weight: 700; font-size: 14px; margin-top: 10px; }
+
+    /* ============ 教學提示彈窗 ============ */
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .modal .tip-box { max-width: 448px; max-height: 88vh; overflow-y: auto; }
+    .modal .tip-box h3 { font-size: 19px; color: var(--ink); }
+    .tip-body { font-size: 15px; line-height: 1.75; color: #374151; margin-bottom: 14px; }
+    .tip-lead { margin-bottom: 8px; font-weight: 700; color: #4b5563; }
+    .tip-list { padding-left: 20px; display: grid; gap: 5px; margin: 0 0 10px; }
+    .tip-list li { list-style: disc; }
+    .tip-steps { padding-left: 20px; display: grid; gap: 6px; margin-bottom: 10px; }
+    .tip-steps li { list-style: decimal; }
+    .tip-steps b { color: var(--brand-d); }
+    .tip-note { background: var(--sky); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #3b5bdb; margin-top: 8px; line-height: 1.6; }
+    .tip-rows { display: grid; gap: 6px; background: var(--soft); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+    .modal .tip-rows .row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+    .modal .tip-rows .row b { color: var(--brand-d); font-variant-numeric: tabular-nums; }
+    .modal .tip-rows .row b.neg { color: #c0392b; }
+    .tip-btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+    .tip-btns .btn { min-width: 100px; }
+    .link-btn { background: none; border: none; color: var(--brand-d); font-family: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0 2px; }
+    .notice { display: flex; gap: 8px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #78350f; line-height: 1.7; margin-bottom: 14px; }
+    .staff-hint { font-size: 12px; color: #9aa1ad; margin-top: 6px; }
+
+    /* ============ 提示與彈窗 ============ */
+    #toast {
+        position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+        background: rgba(20, 16, 50, .38); z-index: 9000; padding: 24px;
+        opacity: 0; pointer-events: none; transition: opacity .18s;
+    }
+    #toast.show { opacity: 1; }
+    #toast .inner {
+        background: #fff; border-radius: 12px; padding: 20px 24px; max-width: 380px; width: 100%;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, .3); font-size: 16px; line-height: 1.6;
+        text-align: center; font-weight: 700; border-top: 6px solid var(--brand);
+    }
+    #toast .inner.ok { border-top-color: var(--ok); color: #067647; }
+    #toast .inner.err { border-top-color: var(--danger); color: #9b1c1c; }
+    .modal {
+        position: fixed; inset: 0; z-index: 9500; background: rgba(20, 16, 50, .5);
+        display: none; align-items: center; justify-content: center; padding: 22px;
+    }
+    .modal.show { display: flex; }
+    .modal .box { background: #fff; border-radius: 12px; padding: 20px 24px; max-width: 380px; width: 100%; box-shadow: 0 18px 50px rgba(0, 0, 0, .3); }
+    .modal h3 { font-size: 18px; color: #b91c1c; margin-bottom: 10px; }
+    .modal p { font-size: 15px; line-height: 1.7; margin-bottom: 14px; }
+    .modal .row { display: flex; justify-content: flex-end; }
+
+    @media (max-width: 560px) {
+        body { padding: 12px; }
+        .card { padding: 16px; }
+        .member-bar .sep { display: none; }
+        .member-bar .btn { margin-left: 0; }
+        .p-grid { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+        .stepper .step { flex-basis: 31px; width: 31px; font-size: 17px; }
+        .stepper input { font-size: 14px; }
+        .login-card { padding: 24px 20px 20px; }
+        .field label { font-size: 15.5px; }
+        .login-card h1 { margin-bottom: 20px; }
+    }
+    @media (max-width: 760px) and (min-width: 561px) {
+        .p-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    }
+    @media print {
+        body { background: #fff; padding: 0; height: auto; overflow: visible; }
+        .card { box-shadow: none; padding: 0; }
+        .topbar, .toolbar, .sign-actions, .no-print { display: none !important; }
+        .sign-pad-wrap { border-style: solid; }
+    }
+</style>
+</head>
+<body>
+<div class="shell">
+    <div class="topbar">
+        <div class="brand"><span class="logo">🎁</span><span id="brandName">積分換領工具</span><span class="pill demo">DEMO</span></div>
+        <div class="topbar-actions">
+            <button class="lang-toggle" type="button" data-act="help" id="helpBtn">❓ 說明</button>
+            <button class="lang-toggle" type="button" data-act="lang" id="langBtn">中 / EN</button>
+        </div>
+    </div>
+    <div id="app"></div>
+</div>
+
+<div id="toast"><div class="inner" id="toastMsg"></div></div>
+
+<div class="modal" id="idleModal" role="dialog" aria-modal="true">
+    <div class="box">
+        <h3 id="idleTitle">⏱️ 即將自動登出</h3>
+        <p><span id="idleCount">您將在 60 秒後</span><span id="idleText">自動登出並清空商品預留，請盡快完成操作。</span></p>
+        <div class="row"><button class="btn grey sm" type="button" data-act="close-idle" id="idleBtn">知道了</button></div>
+    </div>
+</div>
+
+<div class="modal" id="tipModal" role="dialog" aria-modal="true">
+    <div class="box tip-box">
+        <h3 id="tipTitle"></h3>
+        <div class="tip-body" id="tipBody"></div>
+        <div class="tip-btns" id="tipBtns"></div>
+    </div>
+</div>
+
+<script>
+/* =========================================================
+   1. 示範資料（模擬 members / vip_account / products 三張表）
+   ========================================================= */
+const SEED_MEMBERS = [
+    { id: 1, members_id: 'CLR-KSR-0001-01', name: '陳大文', username: '1', points: 520 },
+    { id: 2, members_id: 'CLR-KSR-0002-01', name: '李美玲', username: '2', points: 300 },
+    { id: 3, members_id: 'CLR-KSR-0003-01', name: '黃志強', username: '3', points: 150 }
+];
+const SEED_VIP = { username: 'VIP', password: 'vip1234', name: '職員（VIP）', members_id: 'VIP-001' };
+
+/* 商品欄位對應匯入 CSV：name, stock, required_points, redeem_limit,
+   zone, display_order, max_total_items, max_per_item（name_en 為前台英文名稱） */
+const SEED_PRODUCTS = [
+    // A 區：特殊禮品，多選一，每款 1 件
+    { id: 101, zone: 'A', name: '迷你電飯煲', name_en: 'Mini Rice Cooker', stock: 3, required_points: 300, redeem_limit: 1, max_total_items: 1, max_per_item: 1 },
+    { id: 102, zone: 'A', name: '座枱風扇', name_en: 'Desk Fan', stock: 2, required_points: 300, redeem_limit: 1, max_total_items: 1, max_per_item: 1 },
+    { id: 103, zone: 'A', name: '暖風機', name_en: 'Fan Heater', stock: 0, required_points: 300, redeem_limit: 1, max_total_items: 1, max_per_item: 1 },
+    // B 區：稀有禮品，全區 2 件；禮券每款 1 件，耳機／保溫壺每款 2 件
+    { id: 201, zone: 'B', name: '藍牙耳機', name_en: 'Bluetooth Earphones', stock: 4, required_points: 500, redeem_limit: 2, max_total_items: 2, max_per_item: 2 },
+    { id: 202, zone: 'B', name: '超市禮券 $100', name_en: 'Supermarket Voucher $100', stock: 6, required_points: 200, redeem_limit: 1, max_total_items: 2, max_per_item: 1 },
+    { id: 203, zone: 'B', name: '保溫壺 500ml', name_en: 'Vacuum Flask 500ml', stock: 5, required_points: 250, redeem_limit: 2, max_total_items: 2, max_per_item: 2 },
+    // C 區：一般商品，所有商品可無限次數換領（仍受庫存及整體 10 件上限限制）
+    { id: 301, zone: 'C', name: '香米 5kg', name_en: 'Rice 5kg', stock: 12, required_points: 80, redeem_limit: 999999, max_total_items: null, max_per_item: null },
+    { id: 302, zone: 'C', name: '花生油 900ml', name_en: 'Peanut Oil 900ml', stock: 9, required_points: 60, redeem_limit: 999999, max_total_items: null, max_per_item: null },
+    { id: 303, zone: 'C', name: '卷紙 10 卷', name_en: 'Toilet Paper 10 rolls', stock: 20, required_points: 30, redeem_limit: 999999, max_total_items: null, max_per_item: null },
+    { id: 304, zone: 'C', name: '洗衣液 1L', name_en: 'Laundry Liquid 1L', stock: 7, required_points: 50, redeem_limit: 999999, max_total_items: null, max_per_item: null },
+    { id: 305, zone: 'C', name: '餅乾禮盒', name_en: 'Biscuit Gift Box', stock: 15, required_points: 40, redeem_limit: 999999, max_total_items: null, max_per_item: null },
+    { id: 306, zone: 'C', name: '牙膏兩支裝', name_en: 'Toothpaste (2 pcs)', stock: 14, required_points: 25, redeem_limit: 999999, max_total_items: null, max_per_item: null }
+];
+
+/* 模擬 admin.php 的後台設定 */
+const CONFIG = {
+    idleSeconds: 600,       // 逾時自動登出秒數（10 分鐘）
+    alertSeconds: 2,        // 置中提示顯示秒數
+    totalLimit: 10,         // 每人整體換領件數上限
+    printTitle: '高山道社區客廳 2026年2月份積分換領'
+};
+
+/* =========================================================
+   2. 狀態
+   ========================================================= */
+let S = {};
+
+function freshState() {
+    return {
+        screen: 'login',            // login | redeem | receipt
+        lang: localStorage.getItem('ui_lang') || 'zh',
+        isVip: false,
+        member: null,
+        points: 0,
+        products: SEED_PRODUCTS.map(function (p) { return Object.assign({}, p, { reserved: 0, redeemed: 0 }); }),
+        redeemedTotal: 0,
+        deadline: 0,
+        timer: null,
+        activeZone: 'A',
+        lastTx: null,
+        loginError: '',
+        signed: false,
+        idleDismissed: false
+    };
+}
+
+/* =========================================================
+   3. 工具
+   ========================================================= */
+function $(sel) { return document.querySelector(sel); }
+function L(zh, en) { return S.lang === 'en' ? en : zh; }
+function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function nowStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+        pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+function pName(p) { return (S.lang === 'en' && p.name_en) ? p.name_en : p.name; }
+
+function reservedCount() { return S.products.reduce(function (s, p) { return s + (p.reserved || 0); }, 0); }
+function reservedPoints() { return S.products.reduce(function (s, p) { return s + (p.reserved || 0) * p.required_points; }, 0); }
+function reservedInZone(z) { return S.products.filter(function (p) { return p.zone === z; }).reduce(function (s, p) { return s + (p.reserved || 0); }, 0); }
+function availablePoints() { return S.isVip ? Infinity : S.points - reservedPoints(); }
+
+/* 單一商品最多可選數量（對應原系統的庫存／限換／積分／整體／區域限制） */
+function maxQty(p) {
+    if (p.redeem_limit === 0) return 0;
+    const byStock = p.stock;
+    if (S.isVip) return byStock;
+
+    const byPoints = Math.floor(availablePoints() / p.required_points);
+    const unlimited = p.redeem_limit >= 999999;
+    const byLimit = unlimited ? byStock : Math.max(0, p.redeem_limit - p.redeemed);
+    const byTotal = Math.max(0, CONFIG.totalLimit - S.redeemedTotal - reservedCount());
+
+    let m = Math.min(byPoints, byStock, byLimit, byTotal);
+    if (p.zone === 'A') {
+        const firstA = S.products.find(function (x) { return x.zone === 'A'; });
+        const maxA = firstA && firstA.max_total_items ? firstA.max_total_items : 1;
+        m = Math.min(m, Math.max(0, maxA - reservedInZone('A')), 1);
+    } else if (p.zone === 'B') {
+        const firstB = S.products.find(function (x) { return x.zone === 'B'; });
+        const maxB = firstB && firstB.max_total_items ? firstB.max_total_items : 0;
+        if (maxB > 0) m = Math.min(m, Math.max(0, maxB - reservedInZone('B')));
+        m = Math.min(m, p.max_per_item || 999);
+    }
+    return Math.max(0, m);
+}
+
+function reasonText(p) {
+    if (p.stock <= 0) return L('目前無庫存', 'Out of stock');
+    if (p.redeem_limit === 0) return L('此商品不設換領', 'Not available');
+    if (!S.isVip && p.redeem_limit < 999999 && p.redeemed >= p.redeem_limit) return L('已達換領次數上限', 'Limit reached');
+    if (!S.isVip && availablePoints() < p.required_points) return L('積分不足', 'Not enough points');
+    if (!S.isVip && reservedCount() >= CONFIG.totalLimit) return L('已達整體換領上限', 'Overall limit reached');
+    if (p.zone === 'A') return L('A 區已選 1 件', 'Zone A limit reached');
+    return L('B 區已達件數上限', 'Zone B limit reached');
+}
+
+/* =========================================================
+   4. 畫面
+   ========================================================= */
+function render() {
+    document.body.classList.toggle('fixed-layout', S.screen === 'redeem');
+    document.documentElement.classList.toggle('fixed-layout', S.screen === 'redeem');
+    const app = document.getElementById('app');
+    if (S.screen === 'login') app.innerHTML = loginHTML();
+    else if (S.screen === 'redeem') app.innerHTML = redeemHTML();
+    else app.innerHTML = receiptHTML();
+    document.getElementById('brandName').textContent = L('積分換領工具', 'Points Redemption Tool');
+    document.getElementById('langBtn').textContent = L('中 / EN', 'EN / 中');
+    document.getElementById('helpBtn').textContent = L('❓ 說明', '❓ Guide');
+    if (S.screen === 'receipt') mountSignature();
+    if (S.screen === 'redeem') {
+        if (!S.timer && S.deadline > Date.now()) startTimer();
+        tickCountdown();
+    }
+}
+
+/* ---------- 登入 ---------- */
+function loginHTML() {
+    const accs = SEED_MEMBERS.map(function (m) {
+        return '<button class="demo-account" type="button" data-act="fill" data-user="' + esc(m.username) + '">' +
+            '<span><b>' + esc(m.name) + '</b><span class="tag">' + L('會員', 'Member') + '</span><br>' +
+            '<span style="color:#6b7280;font-size:12px">' + L('登入名', 'Login') + '：' + esc(m.username) + '　' + esc(m.members_id) + '</span></span>' +
+            '<span class="pts">' + m.points + L(' 分', ' pts') + '</span></button>';
+    }).join('');
+
+    return '<div class="login-wrap"><div class="card login-card">' +
+        '<h1>🎁 ' + L('積分換領工具', 'Points Redemption Tool') + '</h1>' +
+        (S.loginError ? '<div class="err-box">' + esc(S.loginError) + '</div>' : '') +
+        '<form id="loginForm" autocomplete="off">' +
+            '<div class="field"><label for="username">' + L('會員登入（範例：CLR-KSR-', 'Member login (e.g. CLR-KSR-') +
+                '<span class="hint-red">' + L('0001-01，請輸入 1', '0001-01, enter 1') + '</span>' + L('）', ')') + '</label>' +
+                '<input type="text" id="username" placeholder="' + L('請輸入登入名稱', 'Enter your login name') + '" required></div>' +
+            '<div class="field"><label class="switch-row"><input type="checkbox" id="isStaff">' + L('職員登入（VIP，積分無限制）', 'Staff login (VIP, unlimited points)') + '</label>' +
+                '<p class="staff-hint">' + L('一般會員請勿勾選此項', 'Members please leave this unticked') + '</p></div>' +
+            '<div class="field" id="pwdField" style="display:none"><label for="password">' + L('密碼（僅職員帳號）', 'Password (staff only)') + '</label>' +
+                '<input type="password" id="password" placeholder="' + L('VIP 預設密碼：vip1234', 'Default VIP password: vip1234') + '"></div>' +
+            '<button type="submit" class="btn block" id="loginBtn">' + L('登入', 'Log in') + '</button>' +
+        '</form>' +
+        '<div class="demo-box"><h4>' + L('▼ 試用帳號（點一下自動填入）', '▼ Demo accounts (tap to fill)') + '</h4>' +
+            '<div class="demo-accounts">' + accs +
+                '<button class="demo-account" type="button" data-act="fill-vip"><span><b>' + L('職員（VIP）', 'Staff (VIP)') + '</b><span class="tag vip">VIP</span><br>' +
+                '<span style="color:#6b7280;font-size:12px">' + L('登入名：VIP　密碼：vip1234', 'Login: VIP　Password: vip1234') + '</span></span>' +
+                '<span class="pts">' + L('無限制', 'Unlimited') + '</span></button>' +
+            '</div></div>' +
+    '</div>' +
+    '<p class="foot-note">' + L('此頁為教學示範，資料只存在瀏覽器記憶體，重新整理即回復初始狀態。', 'Teaching demo: data lives in browser memory and resets on reload.') +
+    '<br><button type="button" data-act="reset">' + L('重置示範資料', 'Reset demo data') + '</button></p></div>';
+}
+
+/* ---------- 換領專區 ---------- */
+function redeemHTML() {
+    const zoneData = { A: [], B: [], C: [] };
+    S.products.forEach(function (p) { (zoneData[p.zone] || zoneData.C).push(p); });
+    const activeZones = ['A', 'B', 'C'].filter(function (z) { return zoneData[z].length > 0; });
+    if (activeZones.indexOf(S.activeZone) === -1) S.activeZone = activeZones[0] || 'C';
+
+    const totalNeed = reservedPoints();
+    const left = S.isVip ? null : S.points - totalNeed;
+    const canConfirm = reservedCount() > 0 && (S.isVip || S.points >= totalNeed);
+
+    const zoneTitles = {
+        A: L('A 區（特殊禮品）', 'Zone A (Special)'),
+        B: L('B 區（稀有禮品）', 'Zone B (Rare)'),
+        C: L('C 區（一般商品）', 'Zone C (General)')
+    };
+    const firstA = S.products.find(function (p) { return p.zone === 'A'; });
+    const firstB = S.products.find(function (p) { return p.zone === 'B'; });
+    const maxA = firstA && firstA.max_total_items ? firstA.max_total_items : 1;
+    const maxB = firstB && firstB.max_total_items ? firstB.max_total_items : 0;
+    const zoneHints = {
+        A: L('全區最多 ' + maxA + ' 件，每款 1 件', 'Max ' + maxA + ' item, 1 per product'),
+        B: maxB > 0 ? L('全區最多 ' + maxB + ' 件，每款上限見卡片', 'Max ' + maxB + ' items; per-item limit on card') : '',
+        C: L('不限區域件數，只受積分、庫存及整體上限限制', 'No zone limit; points, stock and overall limit apply')
+    };
+
+    let tabs = '';
+    activeZones.forEach(function (z) {
+        tabs += '<button class="tab' + (z === S.activeZone ? ' active' : '') + '" type="button" data-act="tab" data-zone="' + z + '">' +
+            esc(zoneTitles[z]) + '<span class="cnt">(' + zoneData[z].length + ')</span></button>';
+    });
+
+    let panels = '';
+    activeZones.forEach(function (z) {
+        let cards = '';
+        zoneData[z].forEach(function (p) { cards += cardHTML(p); });
+        panels += '<div class="zone-panel" data-panel="' + z + '" style="display:' + (z === S.activeZone ? 'block' : 'none') + '">' +
+            '<div class="p-grid">' + cards + '</div></div>';
+    });
+    const tabsRow = '<div class="tabs-row"><div class="tabs">' + tabs + '</div>' +
+        '<span class="zh">' + esc(zoneHints[S.activeZone] || '') + '</span></div>';
+
+    const limitText = S.isVip
+        ? L('📋 VIP 無限制換領。已換領 ' + S.redeemedTotal + ' 件，本次已選 ' + reservedCount() + ' 件',
+            '📋 VIP unlimited. Redeemed ' + S.redeemedTotal + ', selected ' + reservedCount())
+        : (function () {
+            const rest = Math.max(0, CONFIG.totalLimit - S.redeemedTotal - reservedCount());
+            return L('📋 整體換領上限：' + CONFIG.totalLimit + ' 件，已換領 ' + S.redeemedTotal + ' 件，本次已選 ' + reservedCount() + ' 件' +
+                (rest > 0 ? '，尚可選 ' + rest + ' 件' : '（已達上限）'),
+                '📋 Limit ' + CONFIG.totalLimit + ', redeemed ' + S.redeemedTotal + ', selected ' + reservedCount() +
+                (rest > 0 ? ', remaining ' + rest : ' (max reached)'));
+        })();
+
+    const cdHTML = CONFIG.idleSeconds > 0
+        ? '<p class="cd-hint">' + L('請於 ', 'Complete within ') + '<b id="cd-min">0</b>' + L(' 分 ', ' min ') +
+          '<b id="cd-sec">00</b>' + L(' 秒 內完成換領，逾時將自動清空商品預留並登出。',
+          ' sec, or selections will be cleared and you will be logged out.') + '</p>'
+        : '';
+
+    return '<div class="card redeem-card">' +
+        '<h1 class="redeem-title">🛒 ' + L('會員換領專區', 'Redemption Zone') + '</h1>' +
+        '<div class="member-bar">' +
+            '<span class="who">👤 ' + esc(S.member.name) + '</span>' +
+            '<span class="sep">|</span>' +
+            '<span class="meta">' + L('會員編號: ', 'Member No.: ') + esc(S.member.members_id) + '</span>' +
+            '<span class="sep">|</span>' +
+            '<span class="meta">' + L('目前積分: ', 'Points: ') + '<b>' + (S.isVip ? L('無限制', 'Unlimited') : S.points) + '</b>' + (S.isVip ? '' : L(' 分', '')) + '</span>' +
+            '<button class="btn red sm" type="button" data-act="logout">' + L('登出', 'Log out') + '</button>' +
+        '</div>' +
+        '<h2 class="section-title">🛍️ ' + L('可換領商品', 'Products') + '</h2>' +
+        cdHTML +
+        '<div class="sum-line">' +
+            '<span>' + L('目前積分：', 'Current: ') + (S.isVip ? L('無限制', 'Unlimited') : S.points) + (S.isVip ? '' : L(' 分', '')) + '</span>' +
+            '<span>' + L('需要積分：', 'Need: ') + '<span id="s-need">' + totalNeed + '</span></span>' +
+            '<span>' + L('換領後剩餘：', 'Remaining: ') + '<span id="s-left" class="' + (left !== null && left < 0 ? 'neg' : '') + '">' + (left === null ? '—' : left) + '</span>' + (S.isVip ? '' : L(' 分', '')) + '</span>' +
+        '</div>' +
+        '<button type="button" class="btn confirm-btn" id="confirmBtn" data-act="confirm" ' + (canConfirm ? '' : 'disabled') + '>' + L('確認換領', 'Confirm redemption') + '</button>' +
+        '<p class="shortage" id="shortage" style="display:' + (left !== null && left < 0 ? 'block' : 'none') + '">' + L('積分不足，無法確認換領。', 'Insufficient points.') +
+        '<button class="link-btn" type="button" data-act="tip-points">' + L('查看原因', 'Why?') + '</button></p>' +
+        '<div class="limit-line">' + limitText + '</div>' +
+        tabsRow +
+        '<div class="scroll-area">' + panels + '</div>' +
+    '</div>';
+}
+
+/* ---------- 商品卡 ---------- */
+function cardHTML(p) {
+    const max = maxQty(p);
+    const can = max > 0;
+    const cls = p.reserved > 0 ? ' is-reserved' : (can ? '' : ' is-disabled');
+    const limitTxt = S.isVip
+        ? L('VIP 無限制', 'VIP unlimited')
+        : (p.redeem_limit === 0 ? L('無法換領', 'Not available')
+            : (p.redeem_limit >= 999999 ? L('無限換領', 'Unlimited')
+                : L('限換：' + p.redeem_limit + ' 次', 'Limit: ' + p.redeem_limit)));
+
+    let action;
+    if (p.reserved > 0) {
+        action = '<div class="reserved-tag">✅ ' + L('已選取 ', 'Selected ') + p.reserved + L(' 件', ' item(s)') + '</div>' +
+            '<button class="btn red block sm" type="button" style="margin-top:8px" data-act="release" data-id="' + p.id + '">' + L('取消選取', 'Cancel') + '</button>';
+    } else if (can) {
+        action = '<div class="p-action">' +
+            '<span class="p-qty-label">' + L('換領數量：', 'Quantity:') + '</span>' +
+            '<div class="stepper">' +
+                '<button class="step" type="button" data-act="minus" data-id="' + p.id + '" aria-label="−">−</button>' +
+                '<input type="number" inputmode="numeric" min="1" id="qty_' + p.id + '" data-qty="' + p.id + '" placeholder="' + L('請輸入數量', 'Qty') + '">' +
+                '<button class="step" type="button" data-act="plus" data-id="' + p.id + '" aria-label="+">＋</button>' +
+            '</div>' +
+            '<button class="btn ok-btn" type="button" data-act="reserve" data-id="' + p.id + '">' + L('確定', 'OK') + '</button>' +
+        '</div>';
+    } else {
+        action = '<div class="p-na">' + esc(reasonText(p)) +
+            ' <button class="link-btn" type="button" data-act="card-tip" data-id="' + p.id + '">ⓘ ' + L('為何不能換？', 'Why?') + '</button></div>';
+    }
+
+    return '<article class="p-card' + cls + '" id="card_' + p.id + '">' +
+        '<h3 class="p-name">' + esc(pName(p)) + '</h3>' +
+        '<div class="p-pts">' + p.required_points + L(' 積分/件', ' pts/item') + '</div>' +
+        '<div class="p-stock">' + L('庫存：', 'Stock: ') + p.stock + L(' 件', '') + '</div>' +
+        '<div class="p-limit">' + esc(limitTxt) + '</div>' +
+        action +
+    '</article>';
+}
+
+/* ---------- 換領結果 ---------- */
+function receiptHTML() {
+    const tx = S.lastTx;
+    if (!tx) return '<div class="card"><p class="hint">' + L('沒有換領記錄。', 'No record.') + '</p></div>';
+    let rows = '', totalQty = 0, totalPts = 0;
+    tx.items.forEach(function (it, i) {
+        totalQty += it.qty; totalPts += it.qty * it.points;
+        rows += '<tr><td>' + (i + 1) + '</td><td>' + esc(it.time) + '</td><td>' + esc(it.name) + '</td>' +
+            '<td class="num">' + it.qty + '</td><td class="num">' + (it.qty * it.points) + '</td></tr>';
+    });
+    const canBack = true;   /* 返回會撤回本批並退還積分、庫存，任何情況都可用 */
+
+    return '<div class="card">' +
+        '<div class="receipt-head">' +
+            '<p class="print-title">' + esc(CONFIG.printTitle) + '</p>' +
+            '<h1>📋 ' + L('已換領商品清單', 'Redeemed List') + '</h1>' +
+            '<p class="meta">' + L('用戶：', 'User: ') + '<b>' + esc(S.member.name) + '</b>　' +
+            L('用戶名：', 'Login: ') + '<b>' + esc(S.member.username || '') + '</b>　' +
+            L('會員編號：', 'Member No.: ') + '<b>' + esc(S.member.members_id) + '</b></p>' +
+        '</div>' +
+        '<p class="batch-note">' + L('換領批次：', 'Batch: ') + '<b>' + esc(tx.id) + '</b>　' +
+            L('時間：', 'Time: ') + '<b>' + esc(tx.time) + '</b></p>' +
+        '<div class="receipt-bar no-print">' +
+            (canBack ? '<button class="btn orange" type="button" data-act="back">' + L('返回換領', 'Back') + '</button>' : '<span></span>') +
+            '<button class="btn green" type="button" data-act="csv">⬇ ' + L('下載 CSV', 'Download CSV') + '</button>' +
+            '<button class="btn red" type="button" data-act="logout">' + L('登出', 'Log out') + '</button>' +
+        '</div>' +
+        '<table><thead><tr><th style="width:58px">' + L('編號', 'No.') + '</th><th style="width:172px">' + L('時間', 'Time') + '</th>' +
+        '<th>' + L('商品', 'Product') + '</th><th class="num" style="width:64px">' + L('數量', 'Qty') + '</th>' +
+        '<th class="num" style="width:74px">' + L('積分', 'Points') + '</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table>' +
+        '<p class="sum-line-sm">' + L('共 ', '') + '<b>' + totalQty + L(' 件</b>　使用積分 <b>', ' item(s)</b>　Points used <b>') +
+            totalPts + L(' 分</b>　剩餘積分 <b>', '</b>　Remaining <b>') + (S.isVip ? '∞' : S.points) +
+            L(' 分</b>　累計已換領 <b>', '</b>　Total redeemed <b>') + S.redeemedTotal + L(' 件</b>', ' item(s)</b>') + '</p>' +
+        '<div class="sign-box">' +
+            '<h3>🖊️ ' + L('請簽名確認此批換領', 'Please sign to confirm') + '</h3>' +
+            '<div class="sign-pad-wrap"><canvas id="signPad"></canvas></div>' +
+            '<div class="sign-actions no-print">' +
+                '<button class="btn grey sm" type="button" data-act="sign-clear">' + L('清除重簽', 'Clear') + '</button>' +
+                '<button class="btn green sm" type="button" data-act="sign-save">' + L('確認簽名', 'Confirm signature') + '</button>' +
+            '</div>' +
+            '<p class="sign-done" id="signDone" style="display:none">✓ ' + L('簽名已儲存（示範，不會上傳）', 'Signature saved (demo only)') + '</p>' +
+        '</div>' +
+    '</div>';
+}
+
+/* =========================================================
+   5. 操作
+   ========================================================= */
+/* 下載本次換領清單為 CSV（Excel 可直接開啟） */
+function downloadCSV() {
+    const tx = S.lastTx;
+    if (!tx) return;
+    const head = [L('編號', 'No.'), L('時間', 'Time'), L('商品', 'Product'), L('數量', 'Qty'), L('積分', 'Points')];
+    const lines = [head.join(',')];
+    tx.items.forEach(function (it, i) {
+        lines.push([i + 1, it.time, '"' + String(it.name).replace(/"/g, '""') + '"', it.qty, it.qty * it.points].join(','));
+    });
+    lines.push(['', '', L('合計', 'Total'), tx.items.reduce(function (s, x) { return s + x.qty; }, 0),
+        tx.items.reduce(function (s, x) { return s + x.qty * x.points; }, 0)].join(','));
+    const csv = '\ufeff' + lines.join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '積分換領_' + tx.id + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+}
+
+function toast(msg, type) {
+    const box = document.getElementById('toast');
+    const inner = document.getElementById('toastMsg');
+    inner.className = 'inner ' + (type === 'error' ? 'err' : 'ok');
+    inner.textContent = msg;
+    box.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { box.classList.remove('show'); }, CONFIG.alertSeconds * 1000);
+}
+
+/* =========================================================
+   5b. 教學提示彈窗（依「積分換領『e』步通」講座內容）
+   ========================================================= */
+let tipState = { buttons: [] };
+
+function tipShow(cfg) {
+    tipState.buttons = cfg.buttons || [{ label: L('知道了', 'OK') }];
+    document.getElementById('tipTitle').textContent = cfg.title;
+    document.getElementById('tipBody').innerHTML = cfg.html;
+    document.getElementById('tipBtns').innerHTML = tipState.buttons.map(function (b, i) {
+        return '<button class="btn ' + (b.style || '') + '" type="button" data-act="tip-btn" data-idx="' + i + '">' + esc(b.label) + '</button>';
+    }).join('');
+    document.getElementById('tipModal').classList.add('show');
+}
+function tipClose() { document.getElementById('tipModal').classList.remove('show'); }
+function tipOpen() { return document.getElementById('tipModal').classList.contains('show'); }
+
+function tipList(zhItems, enItems) {
+    const items = S.lang === 'en' ? enItems : zhItems;
+    return '<ul class="tip-list">' + items.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>';
+}
+function tipNote(zh, en) { return '<p class="tip-note">' + L(zh, en) + '</p>'; }
+
+/* 六步流程（講座第 4 頁） */
+function tipGuide() {
+    const stepsZh = [
+        '<b>登入系統</b>：輸入自己的登入名稱／會員編號，一般會員不用勾選職員登入',
+        '<b>認識分區</b>：A 區特殊禮品、B 區稀有禮品、C 區普通禮品',
+        '<b>揀選商品</b>：按「＋／－」或直接輸入數量，再按「確定」',
+        '<b>確認換領</b>：核對商品、件數、需要積分與剩餘積分',
+        '<b>簽名確認</b>：在清單頁逐項核對後簽名',
+        '<b>前往取貨</b>：依職員指示到取貨處，點算後由職員標記「已領取」'
+    ];
+    const stepsEn = [
+        '<b>Log in</b>: enter your login name / member no. (members do not tick staff login)',
+        '<b>Know the zones</b>: A special, B rare, C general',
+        '<b>Pick items</b>: use +/− or type the quantity, then press OK',
+        '<b>Confirm</b>: check items, quantity, points needed and remaining',
+        '<b>Sign</b>: verify the list, then sign',
+        '<b>Collect</b>: follow the staff to collect your gifts'
+    ];
+    const steps = S.lang === 'en' ? stepsEn : stepsZh;
+    return {
+        title: L('📖 六步完成積分換領', '📖 Six steps to redeem'),
+        html: '<ol class="tip-steps">' + steps.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol>' +
+            tipNote('全程在中心提供的 iPad 上進行，有需要可舉手請職員或義工協助；但選購與登記請由本人親自完成。',
+                'Everything is done on the centre\'s iPad. Staff can guide you, but please complete the selection yourself.')
+    };
+}
+
+/* 已達分區件數上限（只在被擋時說明原因） */
+function tipZoneLimit(p) {
+    if (p.zone === 'A') {
+        return {
+            title: L('⚠️ 已達 A 區換領上限', '⚠️ Zone A limit reached'),
+            html: tipList([
+                'A 區全區上限 <b>1 件</b>，你已選 ' + reservedInZone('A') + ' 件',
+                '同一次換領不可同時選兩款 A 區禮品',
+                '<b>處理方法</b>：先按「取消選取」，或改選 B／C 區禮品'
+            ], [
+                'Zone A allows <b>1 item</b>; you selected ' + reservedInZone('A'),
+                'You cannot take two Zone A items in one redemption',
+                '<b>How to fix</b>: cancel it, or pick from zones B / C'
+            ]),
+            buttons: [{ label: L('知道了', 'OK') }]
+        };
+    }
+    const firstB = S.products.find(function (x) { return x.zone === 'B'; });
+    const maxB = firstB && firstB.max_total_items ? firstB.max_total_items : 0;
+    return {
+        title: L('⚠️ 已達 B 區換領上限', '⚠️ Zone B limit reached'),
+        html: tipList([
+            'B 區全區上限 <b>' + maxB + ' 件</b>，你已選 ' + reservedInZone('B') + ' 件',
+            '每款上限不同，以卡片「限換」及「最多可選」標示為準',
+            '<b>處理方法</b>：先取消部分商品，或改選 C 區禮品'
+        ], [
+            'Zone B allows <b>' + maxB + ' items</b>; you selected ' + reservedInZone('B'),
+            'Per-item limits differ — see the card',
+            '<b>How to fix</b>: cancel some items, or pick from zone C'
+        ]),
+        buttons: [{ label: L('知道了', 'OK') }]
+    };
+}
+
+/* 積分不足（講座第 14 頁） */
+function tipPoints() {
+    return {
+        title: L('⚠️ 積分不足，無法換領', '⚠️ Not enough points'),
+        html: tipList([
+            '「換領後剩餘」顯示負數（例如 −13 分），即代表積分不足',
+            '「確認換領」按鈕會變灰色，不能按下',
+            '<b>處理方法</b>：減少商品數量，或改選積分較低的禮品'
+        ], [
+            'A negative "Remaining" (e.g. −13) means not enough points',
+            'The "Confirm" button turns grey and cannot be pressed',
+            '<b>How to fix</b>: reduce the quantity, or pick cheaper items'
+        ]),
+        buttons: [{ label: L('知道了', 'OK') }]
+    };
+}
+
+/* 已達整體件數上限（講座第 15 頁） */
+function tipTotalLimit() {
+    return {
+        title: L('⚠️ 已達換領件數上限', '⚠️ Overall item limit reached'),
+        html: tipList([
+            '整體換領上限為 <b>' + CONFIG.totalLimit + ' 件</b>，本次已選 ' + reservedCount() + ' 件',
+            '達上限後再選取，系統會提示「您已達整體換領上限，無法再選取」',
+            '<b>處理方法</b>：先取消部分商品，才可再選新商品'
+        ], [
+            'Overall limit is <b>' + CONFIG.totalLimit + '</b>; selected ' + reservedCount(),
+            'You cannot add more once the limit is reached',
+            '<b>How to fix</b>: cancel some items first'
+        ]),
+        buttons: [{ label: L('知道了', 'OK') }]
+    };
+}
+
+/* 每款限換次數 / 無庫存（講座第 20 頁） */
+function tipPerItemLimit() {
+    return {
+        title: L('🔁 已達此商品的限換次數', '🔁 Item limit reached'),
+        html: tipList([
+            '每款商品有不同限換次數，以卡片「限換」標示為準',
+            '同一會員在同一款商品上不能超過限額',
+            '<b>處理方法</b>：改選其他款式，或減少同一款的數量'
+        ], [
+            'Each product has its own limit — see the card',
+            'You cannot exceed the limit for the same item',
+            '<b>How to fix</b>: choose another item or reduce the quantity'
+        ]),
+        buttons: [{ label: L('知道了', 'OK') }]
+    };
+}
+function tipStock() {
+    return {
+        title: L('📦 此商品已換罄', '📦 Out of stock'),
+        html: tipList([
+            '庫存顯示 0 即代表已換完，先到先得',
+            '可切換 A／B／C 分區選購其他禮品',
+            '如要查詢補貨，可向當值職員了解'
+        ], [
+            'Stock 0 means it is sold out (first come first served)',
+            'Try other items in zones A / B / C',
+            'Ask staff if you want to know about restocking'
+        ]),
+        buttons: [{ label: L('知道了', 'OK') }]
+    };
+}
+
+/* 簽名確認（講座第 17–18 頁） */
+function tipSign() {
+    return {
+        title: L('✍️ 確認簽名前', '✍️ Before signing'),
+        html: tipList([
+            '請逐項核對用戶名、會員編號、商品、數量與積分',
+            '簽錯可按「清除重簽」',
+            '簽名後商品即為你預留，<b>不可隨意更改或退換</b>'
+        ], [
+            'Check the name, member no., items, quantity and points',
+            'Use "Clear" to sign again',
+            'After signing the goods are reserved and <b>cannot be changed</b>'
+        ]),
+        buttons: [
+            { label: L('再看看', 'Review'), style: 'grey' },
+            { label: L('確認簽名', 'Sign'), style: 'green', onClick: doSignSave }
+        ]
+    };
+}
+
+/* 完成換領 → 取貨指引（講座第 18 頁） */
+function tipPickup() {
+    return {
+        title: L('🎉 已完成換領', '🎉 Redemption completed'),
+        html: tipList([
+            '請依職員指示前往取貨處（地下小客廳或換領櫃檯）',
+            '職員會核對身份、按系統記錄取貨並掃描貨品條碼',
+            '雙方點算無誤後，職員會標記「已領取」並記錄時間',
+            '現金券須按編號登記會員編號及姓名，並簽名確認',
+            '換領人數眾多，簽名後不能隨意退換，請三思而後行'
+        ], [
+            'Follow the staff to the collection point',
+            'Staff will verify your identity and scan the items',
+            'After checking together, staff will mark it as collected',
+            'Cash vouchers need member no. and name registration',
+            'No exchange after signing — please check carefully'
+        ]),
+        buttons: [{ label: L('完成', 'Done'), style: 'green' }]
+    };
+}
+
+/* 逾時登出（講座第 20 頁） */
+function tipTimeout() {
+    return {
+        title: L('⏱️ 已逾時自動登出', '⏱️ Logged out (timeout)'),
+        html: tipList([
+            '已選商品與預留已清空，庫存已還原',
+            '限時內未完成換領，系統會自動登出以保障公平',
+            '<b>處理方法</b>：重新登入再揀選即可'
+        ], [
+            'Your selections were cleared and stock restored',
+            'The system logs out automatically when time is up',
+            '<b>How to fix</b>: log in again and select'
+        ]),
+        buttons: [{ label: L('重新登入', 'Log in again'), style: 'green' }]
+    };
+}
+
+/* 依原因自動選擇提示 */
+function tipBlock(p) {
+    if (p.stock <= 0) return tipStock();
+    if (p.redeem_limit === 0 || (!S.isVip && p.redeem_limit < 999999 && p.redeemed >= p.redeem_limit)) return tipPerItemLimit();
+    if (!S.isVip && availablePoints() < p.required_points) return tipPoints();
+    if (!S.isVip && reservedCount() >= CONFIG.totalLimit) return tipTotalLimit();
+    return tipZoneLimit(p);
+}
+
+function doLogin(user, pwd, staff) {
+    user = (user || '').trim();
+    S.loginError = '';
+    if (!user) { S.loginError = L('請輸入登入名。', 'Please enter login name.'); render(); return; }
+
+    if (staff) {
+        if (user.toUpperCase() !== SEED_VIP.username.toUpperCase() || pwd !== SEED_VIP.password) {
+            S.loginError = L('職員帳號或密碼錯誤（示範帳號：VIP / vip1234）。', 'Wrong staff login or password (demo: VIP / vip1234).');
+            render(); return;
+        }
+        S.isVip = true;
+        S.member = { name: SEED_VIP.name, members_id: SEED_VIP.members_id, username: SEED_VIP.username };
+        S.points = 0;
+    } else {
+        const key = user.toLowerCase();
+        const m = SEED_MEMBERS.find(function (x) {
+            return x.username.toLowerCase() === key || x.members_id.toLowerCase() === key;
+        });
+        if (!m) {
+            S.loginError = L('找不到此會員，請檢查登入名（示範可輸入 1、2 或 3）。', 'Member not found. Try 1, 2 or 3 in this demo.');
+            render(); return;
+        }
+        S.isVip = false;
+        S.member = { name: m.name, members_id: m.members_id, username: m.username };
+        S.points = m.points;
+    }
+    S.screen = 'redeem';
+    S.redeemedTotal = 0;
+    S.products = SEED_PRODUCTS.map(function (p) { return Object.assign({}, p, { reserved: 0, redeemed: 0 }); });
+    S.activeZone = 'A';
+    S.deadline = Date.now() + CONFIG.idleSeconds * 1000;
+    startTimer();
+    render();
+    toast(L('登入成功，歡迎 ' + S.member.name + '！', 'Welcome, ' + S.member.name + '!'), 'success');
+}
+
+function logout(msg) {
+    if (S.timer) { clearInterval(S.timer); S.timer = null; }
+    document.getElementById('idleModal').classList.remove('show');
+    S = freshState();
+    render();
+    if (msg) toast(msg, 'error');
+}
+
+/* 更新「需要積分 / 換領後剩餘」與確認按鈕（含尚未按確定的輸入） */
+function updateTypedSummary() {
+    if (!S || S.screen !== 'redeem') return;
+    let typed = 0;
+    document.querySelectorAll('[data-qty]').forEach(function (i) {
+        const q = parseInt(i.value, 10);
+        const p = S.products.find(function (x) { return x.id === parseInt(i.getAttribute('data-qty'), 10); });
+        if (p && q > 0) typed += q * p.required_points;
+    });
+    const need = reservedPoints() + typed;
+    const needEl = document.getElementById('s-need');
+    const leftEl = document.getElementById('s-left');
+    const btn = document.getElementById('confirmBtn');
+    const hint = document.getElementById('shortage');
+    if (needEl) needEl.textContent = need;
+    if (leftEl && !S.isVip) {
+        const left = S.points - need;
+        leftEl.textContent = left;
+        leftEl.className = left < 0 ? 'neg' : '';
+        if (hint) hint.style.display = left < 0 ? 'block' : 'none';
+    }
+    if (btn) {
+        const reserved = reservedPoints();
+        btn.disabled = !(reservedCount() > 0 && (S.isVip || S.points >= reserved));
+    }
+}
+
+function reserve(id) {
+    const p = S.products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    const input = document.getElementById('qty_' + id);
+    let qty = input ? parseInt(input.value, 10) : 0;
+    if (isNaN(qty) || qty <= 0) {
+        if (input) input.value = '';
+        toast(L('⚠️ 請先輸入欲換領的數量（需大於 0）', '⚠️ Please enter a quantity greater than 0'), 'error');
+        return;
+    }
+    const max = maxQty(p);
+    if (qty > max) {
+        if (input) input.value = '';
+        updateTypedSummary();
+        tipShow(max === 0 ? tipBlock(p) : tipReject(p, qty));
+        return;
+    }
+    p.reserved = qty;
+    p.stock -= qty;
+    render();
+    toast(L('✅ 已選取「' + pName(p) + '」' + qty + ' 件', '✅ Selected ' + qty + ' × ' + pName(p)), 'success');
+}
+
+/* 輸入數量超出可換範圍時，按實際卡住的條件說明（不預告「最多可選」） */
+function tipReject(p, qty) {
+    const need = qty * p.required_points;
+    const left = availablePoints();
+    let why = '', how = L('請重新輸入數量', 'Please enter the quantity again');
+
+    if (qty > p.stock) {
+        why = L('你輸入了 <b>' + qty + ' 件</b>，但庫存只剩 <b>' + p.stock + ' 件</b>',
+            'You entered <b>' + qty + '</b>, but only <b>' + p.stock + '</b> left in stock');
+        how = L('減少數量，或改選其他禮品', 'Reduce the quantity or pick another item');
+    } else if (!S.isVip && p.redeem_limit < 999999 && qty > p.redeem_limit - p.redeemed) {
+        why = L('此款限換 <b>' + p.redeem_limit + ' 次</b>，你輸入了 ' + qty + ' 件',
+            'This item allows <b>' + p.redeem_limit + '</b> redemption(s); you entered ' + qty);
+        how = L('減少數量，或改選其他款式', 'Reduce the quantity or choose another item');
+    } else if (!S.isVip && need > left) {
+        why = L(qty + ' 件需要 <b>' + need + ' 分</b>，目前可用 ' + left + ' 分',
+            qty + ' pcs need <b>' + need + ' points</b>; ' + left + ' available');
+        how = L('減少數量，或改選積分較低的禮品', 'Reduce the quantity or pick cheaper items');
+    } else if (!S.isVip && reservedCount() + qty > CONFIG.totalLimit) {
+        why = L('整體換領上限 <b>' + CONFIG.totalLimit + ' 件</b>，本次已選 ' + reservedCount() + ' 件',
+            'Overall limit is <b>' + CONFIG.totalLimit + '</b>; selected ' + reservedCount());
+        how = L('先取消部分商品，或減少數量', 'Cancel some items or reduce the quantity');
+    } else if (p.zone === 'A' || p.zone === 'B') {
+        const first = S.products.find(function (x) { return x.zone === p.zone; });
+        const maxZ = first && first.max_total_items ? first.max_total_items : 1;
+        why = L(p.zone + ' 區全區上限 <b>' + maxZ + ' 件</b>，本區已選 ' + reservedInZone(p.zone) + ' 件',
+            'Zone ' + p.zone + ' allows <b>' + maxZ + ' item(s)</b>; ' + reservedInZone(p.zone) + ' already selected');
+        how = L('先取消同區商品，或改選其他分區禮品', 'Cancel items in this zone, or pick from another zone');
+    }
+
+    return {
+        title: L('⚠️ 無法加入 ' + qty + ' 件', '⚠️ Cannot add ' + qty + ' item(s)'),
+        html: tipList([why, '<b>' + L('處理方法', 'How to fix') + '</b>：' + how],
+            [why, '<b>' + L('處理方法', 'How to fix') + '</b>：' + how]),
+        buttons: [{ label: L('知道了', 'OK') }]
+    };
+}
+
+function release(id) {
+    const p = S.products.find(function (x) { return x.id === id; });
+    if (!p || !p.reserved) return;
+    p.stock += p.reserved;
+    p.reserved = 0;
+    render();
+    toast(L('✅ 已取消選取，庫存已還原', '✅ Selection cancelled'), 'success');
+}
+
+function confirmAll() {
+    const items = S.products.filter(function (p) { return p.reserved > 0; });
+    if (!items.length) { toast(L('目前沒有已選取的商品', 'No items selected'), 'error'); return; }
+    const need = items.reduce(function (s, p) { return s + p.reserved * p.required_points; }, 0);
+    if (!S.isVip && S.points < need) {
+        tipShow(tipPoints());
+        return;
+    }
+    const t = nowStr();
+    const txId = 'TX' + Date.now().toString().slice(-8);
+    const log = [];
+    items.forEach(function (p) {
+        log.push({ id: p.id, name: pName(p), qty: p.reserved, points: p.required_points, time: t });
+        p.redeemed += p.reserved;
+        p.reserved = 0;
+    });
+    if (!S.isVip) S.points -= need;
+    S.redeemedTotal += log.reduce(function (s, x) { return s + x.qty; }, 0);
+    S.lastTx = { id: txId, time: t, items: log };
+    S.screen = 'receipt';
+    if (S.timer) { clearInterval(S.timer); S.timer = null; }
+    document.getElementById('idleModal').classList.remove('show');
+    render();
+    window.scrollTo(0, 0);
+}
+
+/* 「返回換領」：撤回剛送出的批次，退還積分與庫存，讓會員重新揀選 */
+function rollbackTx() {
+    const tx = S.lastTx;
+    if (!tx) return;
+    let qty = 0, pts = 0;
+    tx.items.forEach(function (it) {
+        qty += it.qty;
+        pts += it.qty * it.points;
+        const p = S.products.find(function (x) { return x.id === it.id; });
+        if (p) {
+            p.stock += it.qty;
+            p.redeemed = Math.max(0, p.redeemed - it.qty);
+            p.reserved = 0;
+        }
+    });
+    if (!S.isVip) S.points += pts;
+    S.redeemedTotal = Math.max(0, S.redeemedTotal - qty);
+    S.lastTx = null;
+    S.signed = false;
+}
+
+/* =========================================================
+   6. 倒數
+   ========================================================= */
+function startTimer() {
+    if (S.timer) clearInterval(S.timer);
+    if (CONFIG.idleSeconds <= 0) return;
+    S.timer = setInterval(tickCountdown, 500);
+}
+
+function tickCountdown() {
+    if (!S.deadline || S.screen !== 'redeem') return;
+    const remain = Math.floor((S.deadline - Date.now()) / 1000);
+    if (remain <= 0) { timeoutLogout(); return; }
+    const minEl = document.getElementById('cd-min');
+    const secEl = document.getElementById('cd-sec');
+    if (minEl) minEl.textContent = Math.floor(remain / 60);
+    if (secEl) secEl.textContent = pad2(remain % 60);
+
+    const modal = document.getElementById('idleModal');
+    if (remain <= 60) {
+        /* 會員按過「知道」就不再重複彈出，只保留頁面上的紅字倒數 */
+        if (!S.idleDismissed) {
+            modal.classList.add('show');
+            const c = document.getElementById('idleCount');
+            if (c) c.textContent = L('您將在 ' + remain + ' 秒後', 'You will be logged out in ' + remain + ' sec.');
+            const tx = document.getElementById('idleText');
+            if (tx) tx.textContent = L('自動登出並清空商品預留，請盡快完成操作。', ' and your selections will be cleared.');
+        }
+    } else if (modal.classList.contains('show')) {
+        modal.classList.remove('show');
+    }
+}
+
+function timeoutLogout() {
+    if (S.timer) { clearInterval(S.timer); S.timer = null; }
+    document.getElementById('idleModal').classList.remove('show');
+    S = freshState();
+    render();
+    tipShow(tipTimeout());
+}
+
+/* =========================================================
+   7. 簽名板
+   ========================================================= */
+function mountSignature() {
+    const canvas = document.getElementById('signPad');
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#1f2937';
+    let drawing = false, last = null;
+
+    function pos(e) {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+        drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', function (e) {
+        if (!drawing) return;
+        const p = pos(e);
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        last = p;
+        const d = document.getElementById('signDone');
+        if (d) d.style.display = 'none';
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+        canvas.addEventListener(ev, function () { drawing = false; });
+    });
+    canvas._clear = function () { ctx.clearRect(0, 0, canvas.width, canvas.height); };
+    canvas._empty = function () {
+        const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let i = 3; i < d.length; i += 4) { if (d[i] !== 0) return false; }
+        return true;
+    };
+}
+
+/* 簽名確認後：鎖定畫面並顯示取貨指引 */
+function doSignSave() {
+    S.signed = true;
+    const done = document.getElementById('signDone');
+    if (done) done.style.display = 'block';
+    const acts = document.querySelector('.sign-actions');
+    if (acts) acts.style.display = 'none';
+    const back = document.querySelector('[data-act="back"]');
+    if (back) back.style.display = 'none';
+    tipShow(tipPickup());
+}
+
+/* =========================================================
+   8. 事件
+   ========================================================= */
+document.addEventListener('click', function (e) {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.getAttribute('data-act');
+
+    if (act === 'lang') {
+        S.lang = S.lang === 'zh' ? 'en' : 'zh';
+        localStorage.setItem('ui_lang', S.lang);
+        render();
+    } else if (act === 'fill') {
+        const u = document.getElementById('username');
+        if (u) { u.value = el.getAttribute('data-user'); u.focus(); }
+    } else if (act === 'fill-vip') {
+        const u = document.getElementById('username');
+        const c = document.getElementById('isStaff');
+        const p = document.getElementById('password');
+        if (u) u.value = 'VIP';
+        if (c) { c.checked = true; document.getElementById('pwdField').style.display = 'block'; }
+        if (p) p.value = 'vip1234';
+    } else if (act === 'reset') {
+        S = freshState();
+        render();
+        toast(L('示範資料已重置', 'Demo data reset'), 'success');
+    } else if (act === 'logout') {
+        logout();
+    } else if (act === 'tab') {
+        S.activeZone = el.getAttribute('data-zone');
+        render();
+    } else if (act === 'help') {
+        tipShow(tipGuide());
+    } else if (act === 'tip-points') {
+        tipShow(tipPoints());
+    } else if (act === 'card-tip') {
+        const p = S.products.find(function (x) { return x.id === parseInt(el.getAttribute('data-id'), 10); });
+        if (p) tipShow(tipBlock(p));
+    } else if (act === 'tip-btn') {
+        const idx = parseInt(el.getAttribute('data-idx'), 10);
+        const b = tipState.buttons[idx];
+        tipClose();
+        if (b && typeof b.onClick === 'function') b.onClick();
+    } else if (act === 'minus' || act === 'plus') {
+        const id = parseInt(el.getAttribute('data-id'), 10);
+        const p = S.products.find(function (x) { return x.id === id; });
+        const input = document.getElementById('qty_' + id);
+        if (!p || !input) return;
+        const ceiling = Math.max(1, maxQty(p));
+        const cur = parseInt(input.value, 10);
+        if (act === 'plus') {
+            /* 空白時按一下＝1，之後每次 +1，最多加到可換數量 */
+            input.value = Math.min(ceiling, (isNaN(cur) ? 0 : cur) + 1);
+        } else {
+            /* 減到 0 為止，再減仍是 0 */
+            input.value = Math.max(0, (isNaN(cur) ? 0 : cur) - 1);
+        }
+        updateTypedSummary();
+    } else if (act === 'reserve') {
+        reserve(parseInt(el.getAttribute('data-id'), 10));
+    } else if (act === 'release') {
+        release(parseInt(el.getAttribute('data-id'), 10));
+    } else if (act === 'confirm') {
+        if (!el.disabled) confirmAll();
+    } else if (act === 'back') {
+        rollbackTx();
+        S.screen = 'redeem';
+        render();
+        toast(L('↩️ 已撤回本批換領，積分與庫存已退還，請重新揀選', '↩️ Batch rolled back; points and stock restored'), 'success');
+    } else if (act === 'print') {
+        window.print();
+    } else if (act === 'csv') {
+        downloadCSV();
+    } else if (act === 'close-idle') {
+        S.idleDismissed = true;
+        document.getElementById('idleModal').classList.remove('show');
+    } else if (act === 'sign-clear') {
+        const c = document.getElementById('signPad');
+        if (c && c._clear) c._clear();
+        document.getElementById('signDone').style.display = 'none';
+    } else if (act === 'sign-save') {
+        const c = document.getElementById('signPad');
+        if (!c || (c._empty && c._empty())) { toast(L('請先簽名', 'Please sign first'), 'error'); return; }
+        if (S.signed) return;
+        tipShow(tipSign());
+    }
+});
+
+document.addEventListener('input', function (e) {
+    const inp = e.target;
+    if (inp.hasAttribute && inp.hasAttribute('data-qty')) {
+        /* 不預先夾回上限：讓會員自行輸入，按「確定」時才說明哪一項限制擋住 */
+        updateTypedSummary();
+    }
+});
+
+document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'loginForm') return;
+    e.preventDefault();
+    const u = document.getElementById('username').value;
+    const pwd = document.getElementById('password') ? document.getElementById('password').value : '';
+    const staff = document.getElementById('isStaff') ? document.getElementById('isStaff').checked : false;
+    doLogin(u, pwd, staff);
+});
+
+document.addEventListener('change', function (e) {
+    if (e.target.id === 'isStaff') {
+        document.getElementById('pwdField').style.display = e.target.checked ? 'block' : 'none';
+    }
+});
+
+/* 避免滑鼠滾輪改動數量輸入 */
+document.addEventListener('wheel', function (e) {
+    const t = e.target;
+    if (t && t.hasAttribute && t.hasAttribute('data-qty')) e.preventDefault();
+}, { passive: false });
+
+/* =========================================================
+   9. 啟動
+   ========================================================= */
+S = freshState();
+render();
+</script>
+</body>
+</html>
