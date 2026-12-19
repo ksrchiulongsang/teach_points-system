@@ -89,15 +89,12 @@
     .field { margin-bottom: 20px; }
     .field label { display: block; margin-bottom: 8px; font-size: 16px; font-weight: bold; color: #555; line-height: 1.5; }
     .field label .hint-red { color: red; font-weight: bold; }
-    .field input[type="text"], .field input[type="password"] {
+    .field input[type="text"] {
         width: 100%; padding: 12px; font-size: 16px; font-family: inherit; color: #333;
         border: 2px solid #ddd; border-radius: 5px; background: #fff;
     }
     .field input::placeholder { color: #9aa0a6; }
     .field input:focus { outline: none; border-color: #667eea; }
-    .switch-row { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
-    .field label.switch-row { display: flex; align-items: center; font-size: 16px; font-weight: bold; color: #555; margin-bottom: 6px; }
-    .switch-row input { width: 17px; height: 17px; accent-color: #667eea; }
     .err-box {
         background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24;
         border-radius: 5px; padding: 15px; font-size: 14px; margin-top: 15px; text-align: center;
@@ -115,7 +112,6 @@
     .demo-account b { font-size: 14px; }
     .demo-account .pts { color: #667eea; font-weight: bold; }
     .demo-account .tag { font-size: 10px; color: #fff; background: var(--muted); padding: 2px 6px; border-radius: 999px; margin-left: 5px; vertical-align: 2px; }
-    .demo-account .tag.vip { background: #f59e0b; }
     .foot-note { text-align: center; font-size: 12px; color: rgba(255, 255, 255, .84); margin-top: 14px; line-height: 1.8; }
     .foot-note button { background: none; border: none; color: #fff; text-decoration: underline; cursor: pointer; font-family: inherit; font-size: 12px; }
 
@@ -303,8 +299,6 @@
     .tip-btns .btn { min-width: 100px; }
     .link-btn { background: none; border: none; color: var(--brand-d); font-family: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0 2px; }
     .notice { display: flex; gap: 8px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #78350f; line-height: 1.7; margin-bottom: 14px; }
-    .staff-hint { font-size: 12px; color: #9aa1ad; margin-top: 6px; }
-
     /* ============ 提示與彈窗 ============ */
     #toast {
         position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -381,14 +375,13 @@
 
 <script>
 /* =========================================================
-   1. 示範資料（模擬 members / vip_account / products 三張表）
+   1. 示範資料（模擬 members / products 兩張表）
    ========================================================= */
 const SEED_MEMBERS = [
     { id: 1, members_id: 'CLR-KSR-0001-01', name: '陳大文', username: '1', points: 520 },
     { id: 2, members_id: 'CLR-KSR-0002-01', name: '李美玲', username: '2', points: 300 },
     { id: 3, members_id: 'CLR-KSR-0003-01', name: '黃志強', username: '3', points: 150 }
 ];
-const SEED_VIP = { username: 'VIP', password: 'vip1234', name: '職員（VIP）', members_id: 'VIP-001' };
 
 /* 商品欄位對應匯入 CSV：name, stock, required_points, redeem_limit,
    zone, display_order, max_total_items, max_per_item（name_en 為前台英文名稱） */
@@ -536,19 +529,11 @@ function loginHTML() {
             '<div class="field"><label for="username">' + L('會員登入（範例：CLR-KSR-', 'Member login (e.g. CLR-KSR-') +
                 '<span class="hint-red">' + L('0001-01，請輸入 1', '0001-01, enter 1') + '</span>' + L('）', ')') + '</label>' +
                 '<input type="text" id="username" placeholder="' + L('請輸入登入名稱', 'Enter your login name') + '" required></div>' +
-            '<div class="field"><label class="switch-row"><input type="checkbox" id="isStaff">' + L('職員登入（VIP，積分無限制）', 'Staff login (VIP, unlimited points)') + '</label>' +
-                '<p class="staff-hint">' + L('一般會員請勿勾選此項', 'Members please leave this unticked') + '</p></div>' +
-            '<div class="field" id="pwdField" style="display:none"><label for="password">' + L('密碼（僅職員帳號）', 'Password (staff only)') + '</label>' +
-                '<input type="password" id="password" placeholder="' + L('VIP 預設密碼：vip1234', 'Default VIP password: vip1234') + '"></div>' +
             '<button type="submit" class="btn block" id="loginBtn">' + L('登入', 'Log in') + '</button>' +
         '</form>' +
         (S.loginError ? '<div class="err-box">' + esc(S.loginError) + '</div>' : '') +
         '<div class="demo-box"><h4>' + L('▼ 試用帳號（點一下自動填入）', '▼ Demo accounts (tap to fill)') + '</h4>' +
-            '<div class="demo-accounts">' + accs +
-                '<button class="demo-account" type="button" data-act="fill-vip"><span><b>' + L('職員（VIP）', 'Staff (VIP)') + '</b><span class="tag vip">VIP</span><br>' +
-                '<span style="color:#6b7280;font-size:12px">' + L('登入名：VIP　密碼：vip1234', 'Login: VIP　Password: vip1234') + '</span></span>' +
-                '<span class="pts">' + L('無限制', 'Unlimited') + '</span></button>' +
-            '</div></div>' +
+            '<div class="demo-accounts">' + accs + '</div></div>' +
         '</div>' +
     '</div>' +
     '<p class="foot-note">' + L('此頁為教學示範，資料只存在瀏覽器記憶體，重新整理即回復初始狀態。', 'Teaching demo: data lives in browser memory and resets on reload.') +
@@ -986,32 +971,22 @@ function tipBlock(p) {
     return tipZoneLimit(p);
 }
 
-function doLogin(user, pwd, staff) {
+function doLogin(user) {
     user = (user || '').trim();
     S.loginError = '';
     if (!user) { S.loginError = L('請輸入登入名。', 'Please enter login name.'); render(); return; }
 
-    if (staff) {
-        if (user.toUpperCase() !== SEED_VIP.username.toUpperCase() || pwd !== SEED_VIP.password) {
-            S.loginError = L('職員帳號或密碼錯誤（示範帳號：VIP / vip1234）。', 'Wrong staff login or password (demo: VIP / vip1234).');
-            render(); return;
-        }
-        S.isVip = true;
-        S.member = { name: SEED_VIP.name, members_id: SEED_VIP.members_id, username: SEED_VIP.username };
-        S.points = 0;
-    } else {
-        const key = user.toLowerCase();
-        const m = SEED_MEMBERS.find(function (x) {
-            return x.username.toLowerCase() === key || x.members_id.toLowerCase() === key;
-        });
-        if (!m) {
-            S.loginError = L('找不到此會員，請檢查登入名（示範可輸入 1、2 或 3）。', 'Member not found. Try 1, 2 or 3 in this demo.');
-            render(); return;
-        }
-        S.isVip = false;
-        S.member = { name: m.name, members_id: m.members_id, username: m.username };
-        S.points = m.points;
+    const key = user.toLowerCase();
+    const m = SEED_MEMBERS.find(function (x) {
+        return x.username.toLowerCase() === key || x.members_id.toLowerCase() === key;
+    });
+    if (!m) {
+        S.loginError = L('找不到此會員，請檢查登入名（示範可輸入 1、2 或 3）。', 'Member not found. Try 1, 2 or 3 in this demo.');
+        render(); return;
     }
+    S.isVip = false;
+    S.member = { name: m.name, members_id: m.members_id, username: m.username };
+    S.points = m.points;
     S.screen = 'redeem';
     S.redeemedTotal = 0;
     S.products = SEED_PRODUCTS.map(function (p) { return Object.assign({}, p, { reserved: 0, redeemed: 0 }); });
@@ -1287,13 +1262,6 @@ document.addEventListener('click', function (e) {
     } else if (act === 'fill') {
         const u = document.getElementById('username');
         if (u) { u.value = el.getAttribute('data-user'); u.focus(); }
-    } else if (act === 'fill-vip') {
-        const u = document.getElementById('username');
-        const c = document.getElementById('isStaff');
-        const p = document.getElementById('password');
-        if (u) u.value = 'VIP';
-        if (c) { c.checked = true; document.getElementById('pwdField').style.display = 'block'; }
-        if (p) p.value = 'vip1234';
     } else if (act === 'reset') {
         S = freshState();
         render();
@@ -1373,16 +1341,7 @@ document.addEventListener('input', function (e) {
 document.addEventListener('submit', function (e) {
     if (e.target.id !== 'loginForm') return;
     e.preventDefault();
-    const u = document.getElementById('username').value;
-    const pwd = document.getElementById('password') ? document.getElementById('password').value : '';
-    const staff = document.getElementById('isStaff') ? document.getElementById('isStaff').checked : false;
-    doLogin(u, pwd, staff);
-});
-
-document.addEventListener('change', function (e) {
-    if (e.target.id === 'isStaff') {
-        document.getElementById('pwdField').style.display = e.target.checked ? 'block' : 'none';
-    }
+    doLogin(document.getElementById('username').value);
 });
 
 /* 避免滑鼠滾輪改動數量輸入 */
